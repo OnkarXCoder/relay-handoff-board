@@ -89,7 +89,7 @@ test('the sample board fits a mobile viewport and keeps the queue scrollable', a
   if (process.env.RELAY_SCREENSHOTS === '1') {
     const docs = fileURLToPath(new URL('../../docs/', import.meta.url));
     await mkdir(docs, { recursive: true });
-    await page.setViewportSize({ width: 1440, height: 980 });
+    await page.setViewportSize({ width: 1440, height: 1060 });
     await page.screenshot({ path: `${docs}/relay-board.png`, fullPage: true });
     await page.getByRole('button', { name: 'Investigate elevated checkout latency', exact: true }).click();
     await page.getByRole('dialog', { name: 'Edit handoff item' }).waitFor();
