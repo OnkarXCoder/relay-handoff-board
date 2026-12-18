@@ -96,6 +96,30 @@ test('validates item input and returns JSON errors with suitable status codes', 
   assert.equal((await (await send(url, path)).json()).data.notes, example.notes);
 });
 
+test('editing an older item moves it to the front of the queue', async (t) => {
+  const { url, database } = await startTestApp(t);
+  const collection = database.collection('items');
+  const older = new Date('2024-01-01T00:00:00.000Z');
+  const newer = new Date('2024-01-02T00:00:00.000Z');
+  const { insertedIds } = await collection.insertMany([
+    { ...example, title: 'Older handoff', createdAt: older, updatedAt: older },
+    { ...example, title: 'Newer handoff', createdAt: newer, updatedAt: newer },
+  ]);
+  const olderId = insertedIds[0];
+  const newerId = insertedIds[1];
+
+  const before = await send(url);
+  assert.deepEqual((await before.json()).data.map(({ id }) => id), [String(newerId), String(olderId)]);
+
+  const updated = await send(url, `/api/items/${olderId}`, 'PATCH', { status: 'resolved' });
+  assert.equal(updated.status, 200);
+  const stored = await collection.findOne({ _id: olderId });
+  assert.ok(stored.updatedAt > newer);
+
+  const after = await send(url);
+  assert.deepEqual((await after.json()).data.map(({ id }) => id), [String(olderId), String(newerId)]);
+});
+
 test('reports database unavailability', async (t) => {
   const database = mongoose.createConnection();
   const url = await startServer(t, database);

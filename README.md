@@ -94,10 +94,10 @@ npm run test:e2e
 
 Both suites create and remove an isolated test database per test. They use `MONGODB_TEST_URI` if provided or fall back to `MONGODB_URI` and the local default. Use a test MongoDB account allowed to create and drop databases. Set `RELAY_BROWSER_PATH` to use an existing Chromium-compatible browser executable.
 
-- **API integration** covers create/read/update/delete, direct MongoDB persistence, invalid inputs and IDs, database unavailability, and repeatable seeding.
-- **Browser tests** cover recovery from a failed request, inline validation, search and combined filters, editing through reload, canceling and confirming deletion, and usability at a mobile viewport.
+- **API integration** covers create/read/update/delete, direct MongoDB persistence, recent-first ordering after an edit, invalid inputs and IDs, database unavailability, and repeatable seeding.
+- **Browser tests** cover recovery from a failed request, inline validation, search and combined filters, editing through reload, canceling and confirming deletion, and table scrolling at 300px and 390px widths.
 
-Verified locally with Node.js 22, MongoDB 8.2, and Chromium. All four API tests and both browser tests passed.
+Verified locally with Node.js 22, MongoDB 8.2, and Chromium. All five API tests and both browser tests passed.
 
 ## Known limitations
 
@@ -107,4 +107,10 @@ Verified locally with Node.js 22, MongoDB 8.2, and Chromium. All four API tests 
 
 ## AI development experience
 
-Code0 2.3.5 is installed in VS Code. The Frigga sign-in and the record of verified Code0 activities are pending. [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+Code0 2.3.5 was used in VS Code with the local Codex provider for three read-only development reviews. Each finding was checked separately against Relay's source and tests. [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+
+| Activity | How Code0 helped | Independent verification and outcome |
+| --- | --- | --- |
+| Trace item creation and validation | Code0 followed the editor's raw input through Express and Mongoose. It identified where whitespace-only required fields are rejected and how the API sends field messages back to React. | The API suite confirmed a `400` response for invalid input. The browser suite confirmed a whitespace-only title displays an inline error and the corrected item saves. |
+| Strengthen queue ordering tests | Code0 found that the existing test could accept a stale `updatedAt` because it calculated the expected order from the returned timestamps. | Added a MongoDB integration test with fixed timestamps. It confirms editing the older item advances its stored timestamp and moves it to the front of `GET /api/items`. |
+| Check narrow mobile layouts | Code0 identified that the 320px minimum body width made the page overflow at 300px even though the table had its own scroll container. | Reproduced the failure in Chromium, removed the body width floor, and verified that the page fits at both 300px and 390px while the queue remains horizontally scrollable. |

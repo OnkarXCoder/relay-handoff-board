@@ -71,7 +71,7 @@ test('a shift can create, find, resolve and delete a handoff item', async (t) =>
   await page.getByRole('heading', { name: 'The handoff queue is empty' }).waitFor();
 });
 
-test('the sample board fits a mobile viewport and keeps the queue scrollable', async (t) => {
+test('the sample board fits narrow mobile viewports and keeps the queue scrollable', async (t) => {
   const { url, database } = await startTestApp(t);
   await seedExamples(database);
   const page = await openBrowser(t, { width: 390, height: 844 });
@@ -79,8 +79,13 @@ test('the sample board fits a mobile viewport and keeps the queue scrollable', a
   const queue = page.getByRole('region', { name: 'Handoff items' });
   await queue.waitFor();
 
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  assert.ok(await queue.evaluate((element) => element.scrollWidth > element.clientWidth));
+  for (const width of [390, 300]) {
+    await page.setViewportSize({ width, height: 844 });
+    const pageFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    assert.ok(pageFits, `The board fits a ${width}px viewport`);
+    assert.ok(await queue.evaluate((element) => element.scrollWidth > element.clientWidth));
+  }
+
   await page.getByRole('button', { name: 'New handoff item' }).click();
   await page.getByRole('dialog', { name: 'New handoff item' }).waitFor();
   await page.keyboard.press('Escape');
